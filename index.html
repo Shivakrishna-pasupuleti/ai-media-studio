@@ -1,1 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebula Studio — Text to Image & Video AI</title>
+  <style>
+    :root {
+      --bg: #090b12;
+      --surface: #121624;
+      --surface-2: #191f33;
+      --border: #262e47;
+      --text: #f1f4fb;
+      --muted: #93a0bd;
+      --accent: #7c5cff;
+      --accent-2: #00d2ff;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 14px;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(124, 92, 255, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.12), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      box-shadow: 0 0 20px rgba(124, 92, 255, 0.4);
+    }
+
+    .brand h1 { font-size: 1.25rem; font-weight: 700; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .pill.live {
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .studio {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 11px;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent), #5b45e0);
+      color: #fff;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+      font-weight: 500;
+    }
+
+    textarea, select, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    textarea:focus, select:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover { border-color: var(--accent); }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), #5642d8);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.84rem;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+
+    .btn-ghost:hover { color: var(--text); }
+
+    .status-bar {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent-2);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-bar {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 0.86rem;
+    }
+
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .panel-header h2 { font-size: 1rem; font-weight: 600; }
+
+    .stage {
+      flex: 1;
+      min-height: 460px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage img, .stage video {
+      max-width: 100%;
+      max-height: 480px;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      max-width: 340px;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .prompt-caption {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .history-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .history-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .history-thumb {
+      width: 100%;
+      height: 135px;
+      object-fit: cover;
+      display: block;
+      background: #05070c;
+    }
+
+    .history-meta {
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-type {
+      color: var(--accent-2);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .modal h3 { margin-bottom: 6px; }
+    .modal p { font-size: 0.84rem; color: var(--muted); margin-bottom: 16px; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      .studio { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">N</div>
+        <div>
+          <h1>Nebula Studio</h1>
+          <p>AI Text-to-Image & Text-to-Video Generator</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="modePill" class="pill">Local Studio Mode</span>
+        <button id="openSettingsBtn" class="btn btn-secondary">API Settings</button>
+      </div>
+    </header>
+
+    <main class="studio">
+      <section class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-mode="image" role="tab">Text to Image</button>
+          <button class="tab" data-mode="video" role="tab">Text to Video</button>
+        </div>
+
+        <form id="genForm">
+          <div class="field">
+            <label for="promptInput">Prompt</label>
+            <textarea
+              id="promptInput"
+              rows="4"
+              placeholder="Describe your scene... e.g., Neon cyberpunk city in rain at night, glowing reflections, futuristic skyline"
+              required
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label>Quick Ideas & Styles</label>
+            <div class="chips">
+              <button type="button" class="chip" data-insert="Neon cyberpunk city at night, glowing reflections">Cyberpunk</button>
+              <button type="button" class="chip" data-insert="Golden sunset over calm ocean waves, cinematic">Ocean Sunset</button>
+              <button type="button" class="chip" data-insert="Deep space nebula, glowing stars and purple galaxy">Space Nebula</button>
+              <button type="button" class="chip" data-insert="Mystical emerald forest with glowing fireflies">Forest</button>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="aspectSelect">Aspect Ratio</label>
+              <select id="aspectSelect">
+                <option value="1:1">1:1 Square</option>
+                <option value="16:9">16:9 Wide</option>
+                <option value="9:16">9:16 Vertical</option>
+              </select>
+            </div>
+
+            <div class="field" id="durationField">
+              <label for="durationSelect">Video Length</label>
+              <select id="durationSelect">
+                <option value="3">3 Seconds</option>
+                <option value="5">5 Seconds</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" id="generateBtn" class="btn btn-primary">
+            Generate Image
+          </button>
+        </form>
+
+        <div id="statusBar" class="status-bar hidden">
+          <div class="spinner"></div>
+          <span id="statusText">Generating...</span>
+        </div>
+
+        <div id="errorBar" class="error-bar hidden"></div>
+      </section>
+
+      <section class="panel stage-panel">
+        <div class="panel-header">
+          <h2>Output Stage</h2>
+          <a id="downloadLink" class="btn btn-secondary hidden" download="nebula-creation">
+            Download
+          </a>
+        </div>
+
+        <div id="stage" class="stage">
+          <div class="empty-state">
+            <strong>Ready to Create</strong>
+            Type a prompt on the left (or click a Quick Idea) and hit Generate to create an image or animated video.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Recent Creations</h2>
+        <button id="clearHistoryBtn" class="btn btn-ghost">Clear History</button>
+      </div>
+      <div id="historyGrid" class="history-grid"></div>
+    </section>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Live AI API Settings (Optional)</h3>
+      <p>
+        By default, Nebula Studio runs in <strong>Local Studio Mode</strong> (no API key needed).
+        To generate images using OpenAI DALL-E 3, enter your API key below (stored only in your browser).
+      </p>
+      <div class="field">
+        <label for="apiKeyInput">OpenAI API Key (Optional)</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-..." />
+      </div>
+      <div class="modal-actions">
+        <button id="clearKeyBtn" class="btn btn-ghost">Use Local Mode</button>
+        <button id="closeModalBtn" class="btn btn-secondary">Cancel</button>
+        <button id="saveKeyBtn" class="btn btn-primary" style="width:auto;">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const form = document.getElementById('genForm');
+    const promptInput = document.getElementById('promptInput');
+    const aspectSelect = document.getElementById('aspectSelect');
+    const durationSelect = document.getElementById('durationSelect');
+    const durationField = document.getElementById('durationField');
+    const generateBtn = document.getElementById('generateBtn');
+    const statusBar = document.getElementById('statusBar');
+    const statusText = document.getElementById('statusText');
+    const errorBar = document.getElementById('errorBar');
+    const stage = document.getElementById('stage');
+    const downloadLink = document.getElementById('downloadLink');
+    const historyGrid = document.getElementById('historyGrid');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const modePill = document.getElementById('modePill');
+
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const clearKeyBtn = document.getElementById('clearKeyBtn');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+
+    const HISTORY_KEY = 'nebula_studio_items_v1';
+    const API_KEY_STORAGE = 'nebula_openai_key';
+
+    let currentMode = 'image';
+    let historyItems = [];
+
+    function init() {
+      updateModeBadge();
+      durationField.classList.toggle('hidden', currentMode === 'image');
+      try {
+        historyItems = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      } catch {
+        historyItems = [];
+      }
+      renderHistory();
+    }
+
+    function updateModeBadge() {
+      const key = localStorage.getItem(API_KEY_STORAGE);
+      if (key) {
+        modePill.textContent = 'Live OpenAI Image Mode';
+        modePill.classList.add('live');
+      } else {
+        modePill.textContent = 'Local Studio Mode';
+        modePill.classList.remove('live');
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMode = tab.dataset.mode;
+        generateBtn.textContent = currentMode === 'image' ? 'Generate Image' : 'Generate Video';
+        durationField.classList.toggle('hidden', currentMode === 'image');
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        promptInput.value = chip.dataset.insert;
+      });
+    });
+
+    openSettingsBtn.addEventListener('click', () => {
+      apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || '';
+      settingsModal.classList.remove('hidden');
+    });
+
+    closeModalBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+    saveKeyBtn.addEventListener('click', () => {
+      const val = apiKeyInput.value.trim();
+      if (val) localStorage.setItem(API_KEY_STORAGE, val);
+      else localStorage.removeItem(API_KEY_STORAGE);
+      updateModeBadge();
+      settingsModal.classList.add('hidden');
+    });
+
+    clearKeyBtn.addEventListener('click', () => {
+      localStorage.removeItem(API_KEY_STORAGE);
+      apiKeyInput.value = '';
+      updateModeBadge();
+      settingsModal.classList.add('hidden');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      hideError();
+      setLoading(true, currentMode === 'image' ? 'Creating image...' : 'Rendering video frames...');
+
+      try {
+        const aspect = aspectSelect.value;
+        const apiKey = localStorage.getItem(API_KEY_STORAGE);
+
+        if (currentMode === 'image') {
+          let imageUrl;
+          if (apiKey) {
+            imageUrl = await generateOpenAIImage(prompt, aspect, apiKey);
+          } else {
+            await sleep(450);
+            imageUrl = renderLocalImage(prompt, aspect);
+          }
+          showOutput('image', imageUrl, prompt);
+          addToHistory({ type: 'image', url: imageUrl, prompt });
+        } else {
+          const seconds = parseInt(durationSelect.value, 10) || 3;
+          const videoUrl = await renderLocalVideo(prompt, aspect, seconds, (pct) => {
+            statusText.textContent = `Encoding video... ${pct}%`;
+          });
+          showOutput('video', videoUrl, prompt);
+          addToHistory({ type: 'video', url: videoUrl, prompt });
+        }
+      } catch (err) {
+        showError(err.message || 'Generation failed.');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    async function generateOpenAIImage(prompt, aspect, apiKey) {
+      const sizeMap = {
+        '1:1': '1024x1024',
+        '16:9': '1792x1024',
+        '9:16': '1024x1792',
+      };
+      const res = await fetch('https://api.openai.com/v1/images/generations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'dall-e-3',
+          prompt,
+          size: sizeMap[aspect] || '1024x1024',
+          n: 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'OpenAI API error');
+      return data.data[0].url;
+    }
+
+    function getThemeFromPrompt(prompt) {
+      const p = prompt.toLowerCase();
+      if (p.includes('sunset') || p.includes('fire') || p.includes('desert')) {
+        return { bg1: '#1a0b2e', bg2: '#7a1c38', c1: '#ff7b54', c2: '#ffd56b' };
+      }
+      if (p.includes('ocean') || p.includes('water') || p.includes('sea')) {
+        return { bg1: '#04142b', bg2: '#0a3d62', c1: '#00d2ff', c2: '#38ef7d' };
+      }
+      if (p.includes('forest') || p.includes('nature') || p.includes('emerald')) {
+        return { bg1: '#061a14', bg2: '#0f3d2e', c1: '#22c55e', c2: '#a3e635' };
+      }
+      if (p.includes('cyber') || p.includes('neon') || p.includes('city')) {
+        return { bg1: '#09051a', bg2: '#240b4c', c1: '#ff2a85', c2: '#00f0ff' };
+      }
+      return { bg1: '#080a1c', bg2: '#1d1447', c1: '#7c5cff', c2: '#00d2ff' };
+    }
+
+    function getDimensions(aspect) {
+      if (aspect === '16:9') return { w: 768, h: 432 };
+      if (aspect === '9:16') return { w: 432, h: 768 };
+      return { w: 600, h: 600 };
+    }
+
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function drawScene(ctx, w, h, prompt, t = 0) {
+      const theme = getThemeFromPrompt(prompt);
+      const seed = hashString(prompt);
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, theme.bg1);
+      grad.addColorStop(1, theme.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const orbX = w * (0.3 + ((seed % 40) / 100)) + Math.sin(t * Math.PI * 2) * 24;
+      const orbY = h * 0.36 + Math.cos(t * Math.PI * 2) * 14;
+      const orbR = Math.min(w, h) * 0.22;
+
+      const orbGrad = ctx.createRadialGradient(orbX, orbY, 4, orbX, orbY, orbR * 1.8);
+      orbGrad.addColorStop(0, theme.c2);
+      orbGrad.addColorStop(0.45, theme.c1);
+      orbGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = orbGrad;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbR * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 45; i++) {
+        const px = ((seed * (i + 1) * 97) % w + t * (20 + (i % 5) * 15)) % w;
+        const py = ((seed * (i + 3) * 53) % (h * 0.72));
+        const r = (i % 3) * 0.8 + 0.6;
+        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * Math.PI * 2 + i));
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle = layer === 0 ? 'rgba(10,12,24,0.45)' : layer === 1 ? 'rgba(10,12,24,0.72)' : '#070912';
+        ctx.beginPath();
+        const baseY = h * (0.62 + layer * 0.1);
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, baseY);
+
+        for (let x = 0; x <= w; x += 18) {
+          const wave = Math.sin(x * 0.015 + layer * 2 + t * Math.PI * 2) * (18 - layer * 4);
+          const ridge = Math.cos(x * 0.03 + (seed % 10)) * 12;
+          ctx.lineTo(x, baseY + wave + ridge);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.font = '12px Inter, sans-serif';
+      const label = prompt.length > 52 ? prompt.slice(0, 52) + '...' : prompt;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(14, h - 40, Math.min(w - 28, ctx.measureText(label).width + 24), 26);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillText(label, 24, h - 23);
+    }
+
+    function renderLocalImage(prompt, aspect) {
+      const { w, h } = getDimensions(aspect);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      drawScene(ctx, w, h, prompt, 0.15);
+      return canvas.toDataURL('image/png');
+    }
+
+    function renderLocalVideo(prompt, aspect, seconds, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (typeof MediaRecorder === 'undefined') {
+          return reject(new Error('Your browser does not support in-browser video recording.'));
+        }
+
+        const { w, h } = getDimensions(aspect);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        const stream = canvas.captureStream(30);
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
+
+        const recorder = new MediaRecorder(stream, { mimeType });
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          resolve(URL.createObjectURL(blob));
+        };
+
+        const totalFrames = seconds * 30;
+        let frame = 0;
+        recorder.start();
+
+        function step() {
+          const t = frame / totalFrames;
+          drawScene(ctx, w, h, prompt, t);
+          onProgress(Math.min(99, Math.round(t * 100)));
+          frame++;
+          if (frame <= totalFrames) {
+            requestAnimationFrame(step);
+          } else {
+            onProgress(100);
+            recorder.stop();
+          }
+        }
+        step();
+      });
+    }
+
+    function showOutput(type, url, prompt) {
+      stage.innerHTML = '';
+      if (type === 'image') {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = prompt;
+        stage.appendChild(img);
+        downloadLink.download = 'nebula-image.png';
+      } else {
+        const video = document.createElement('video');
+        video.src = url;
+        video.controls = true;
+        video.autoplay = true;
+        video.loop = true;
+        video.playsInline = true;
+        stage.appendChild(video);
+        downloadLink.download = 'nebula-video.webm';
+      }
+
+      const cap = document.createElement('p');
+      cap.className = 'prompt-caption';
+      cap.textContent = prompt;
+      stage.appendChild(cap);
+
+      downloadLink.href = url;
+      downloadLink.classList.remove('hidden');
+    }
+
+    function addToHistory(item) {
+      historyItems.unshift(item);
+      historyItems = historyItems.slice(0, 12);
+      const persistable = historyItems.filter((i) => !i.url.startsWith('blob:'));
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(persistable));
+      } catch {}
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyGrid.innerHTML = '';
+      if (historyItems.length === 0) {
+        historyGrid.innerHTML = '<p style="color:var(--muted);font-size:0.86rem;">No creations yet. Generate your first image or video above!</p>';
+        return;
+      }
+
+      historyItems.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'history-card';
+        card.addEventListener('click', () => showOutput(item.type, item.url, item.prompt));
+
+        if (item.type === 'image') {
+          const img = document.createElement('img');
+          img.className = 'history-thumb';
+          img.src = item.url;
+          img.alt = item.prompt;
+          card.appendChild(img);
+        } else {
+          const vid = document.createElement('video');
+          vid.className = 'history-thumb';
+          vid.src = item.url;
+          vid.muted = true;
+          card.appendChild(vid);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+        const badge = document.createElement('span');
+        badge.className = 'badge-type';
+        badge.textContent = item.type === 'image' ? 'IMG' : 'VID';
+        meta.appendChild(badge);
+        meta.appendChild(document.createTextNode(item.prompt));
+        card.appendChild(meta);
+
+        historyGrid.appendChild(card);
+      });
+    }
+
+    clearHistoryBtn.addEventListener('click', () => {
+      historyItems = [];
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    function setLoading(loading, text = '') {
+      generateBtn.disabled = loading;
+      statusBar.classList.toggle('hidden', !loading);
+      if (text) statusText.textContent = text;
+    }
+
+    function showError(msg) {
+      errorBar.textContent = msg;
+      errorBar.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBar.classList.add('hidden');
+    }
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    init();
+  </script>
+</body>
+</html>
